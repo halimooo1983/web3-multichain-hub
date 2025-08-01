@@ -89,10 +89,26 @@ async function startServer() {
     });
 
     let redisConnected = false;
+    let effectiveRedisClient = redisClient;
+
     await redisClient.connect().catch((error) => {
         console.error('Redis connection failed |', error);
         console.log('Continuing without Redis for development...');
         redisConnected = false;
+
+        // Create a mock Redis client for development
+        effectiveRedisClient = {
+            get: async () => null,
+            set: async () => 'OK',
+            del: async () => 1,
+            exists: async () => 0,
+            expire: async () => 1,
+            keys: async () => [],
+            flushAll: async () => 'OK',
+            on: () => {},
+            quit: async () => {},
+            disconnect: async () => {}
+        };
     });
 
     if (redisConnected !== false) {
