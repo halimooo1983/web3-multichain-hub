@@ -597,8 +597,7 @@ function isValidAptosAddress(address) {
   return true;
 }
 
-// Add private wallet address for transactions
-const APTOS_WALLET_ADDRESS = APTOS_PRIVATE_WALLET_ADDRESS;
+
 
 ////////////////////////////////////////////////////////////////////////
 
