@@ -30,9 +30,11 @@ redisClient.on('error', (error) => {
     console.error('[REDIS] Connection error:', error);
 });
 
+let redisConnected = false;
 await redisClient.connect().catch((error) => {
     console.error('[REDIS] Failed to connect:', error);
-    process.exit(1);
+    console.log('[REDIS] Continuing without Redis for development...');
+    redisConnected = false;
 });
 
 ////////////////////////////////////////////////////////////////
