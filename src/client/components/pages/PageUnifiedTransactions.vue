@@ -200,10 +200,10 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
-import { 
-  executeUnifiedTransaction, 
+import {
+  executeUnifiedTransaction,
   testTransaction,
-  transactionState, 
+  transactionState,
   transactionHistory,
   transactionLogger,
   getSupportedBlockchains,
@@ -211,7 +211,7 @@ import {
   resetTransactionState,
   clearTransactionHistory,
   TransactionStatus
-} from '@/client/scripts/unifiedTransactionManager.js';
+} from '../../scripts/unifiedTransactionManager.js';
 import { cryptobet } from '@/client/scripts/cryptobet.js';
 
 // Reactive data
