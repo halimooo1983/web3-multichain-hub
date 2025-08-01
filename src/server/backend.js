@@ -91,7 +91,8 @@ async function startServer() {
 
     await redisClient.connect().catch((error) => {
         console.error('Redis connection failed |', error);
-        process.exit(1);
+        console.log('Running without Redis for development...');
+        // Don't exit, continue without Redis for testing
     });
     redisClient.on('error', (err) => console.error('Redis Client Error |', err));
     const unprotectedRoutes = CreateUnprotectedRoutes(redisClient);
