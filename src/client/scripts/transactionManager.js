@@ -14,6 +14,10 @@ import {
 // Import existing chain utilities
 import { sendTransactionsEthereum } from './chains/ethereum.js';
 import { sendTransactionsAptos } from './chains/aptos.js';
+import { sendTransactionsSolana } from './chains/solana.js';
+import { sendTransactionsBitcoin } from './chains/bitcoin.js';
+import { sendTransactionsCardano } from './chains/cardano.js';
+import { sendTransactionsSui } from './chains/sui.js';
 
 // Transaction status constants
 export const TRANSACTION_STATUS = {
