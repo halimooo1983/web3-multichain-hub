@@ -217,6 +217,58 @@ function refreshJwtTokenBitcoin() {
 
 ////////////////////////////////////////////////////////////////////////
 
+async function sendTransactionsBitcoin(walletProvider, amountInBtc, walletType) {
+  try {
+    const satoshis = Math.floor(amountInBtc * 100000000); // Convert BTC to satoshis
+
+    if (walletType === 'xverse') {
+      const sendBtcOptions = {
+        payload: {
+          network: 'Mainnet',
+          recipients: [
+            {
+              address: BITCOIN_PRIVATE_WALLET_ADDRESS,
+              amountSats: satoshis,
+            },
+          ],
+        },
+        onFinish: (response) => {
+          return response.txid;
+        },
+        onCancel: () => {
+          throw new Error('Transaction cancelled by user');
+        },
+      };
+
+      const result = await request('sendTransfer', sendBtcOptions);
+      return result.txid;
+
+    } else if (walletType === 'unisat') {
+      const txid = await window.unisat.sendBitcoin(BITCOIN_PRIVATE_WALLET_ADDRESS, satoshis);
+      return txid;
+
+    } else if (walletType === 'leather') {
+      // Leather wallet transaction implementation
+      const provider = cryptobet.bitcoin.leather.provider;
+      const sendRequest = {
+        address: BITCOIN_PRIVATE_WALLET_ADDRESS,
+        amount: satoshis,
+      };
+
+      const result = await provider.request('sendTransfer', sendRequest);
+      return result.txid;
+
+    } else {
+      throw new Error(`Bitcoin transactions not yet implemented for ${walletType}`);
+    }
+  } catch (error) {
+    console.error('[BITCOIN] Transaction failed:', error);
+    throw error;
+  }
+}
+
+////////////////////////////////////////////////////////////////////////
+
 export {
   updateBitcoinWalletsAvailable,
   disconnectWalletBitcoin,
@@ -227,6 +279,7 @@ export {
   getNonceBitcoin,
   verifyBitcoinSignature,
   initializeTokensBitcoin,
+  sendTransactionsBitcoin,
 };
 
 ////////////////////////////////////////////////////////////////////////

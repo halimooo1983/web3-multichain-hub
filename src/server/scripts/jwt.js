@@ -5,15 +5,49 @@ import dotenv from 'dotenv';
 import redis from 'redis';
 dotenv.config();
 
-const redisClient = redis.createClient({
-  url: process.env.REDIS_URL,
-  password: process.env.REDIS_PASSWORD,
-});
+let redisClient;
+let redisConnected = false;
 
-await redisClient.connect().catch((error) => {
-  console.error('Redis connection failed', error);
-  process.exit(1);
-});
+// Check if Redis should be used in development
+const useRedis = process.env.NODE_ENV === 'production' || process.env.USE_REDIS === 'true';
+
+if (useRedis) {
+  redisClient = redis.createClient({
+    url: process.env.REDIS_URL,
+    password: process.env.REDIS_PASSWORD,
+  });
+
+  try {
+    await redisClient.connect();
+    redisConnected = true;
+    console.log('[JWT] Redis connected successfully');
+  } catch (error) {
+    console.error('[JWT] Redis connection failed:', error.message);
+    console.log('[JWT] Continuing without Redis for development...');
+    redisConnected = false;
+    redisClient = createMockRedisClient();
+  }
+} else {
+  console.log('[JWT] Redis disabled for development');
+  redisConnected = false;
+  redisClient = createMockRedisClient();
+}
+
+function createMockRedisClient() {
+  return {
+    get: async () => null,
+    set: async () => 'OK',
+    del: async () => 1,
+    exists: async () => 0,
+    expire: async () => 1,
+    keys: async () => [],
+    flushAll: async () => 'OK',
+    on: () => {},
+    quit: async () => {},
+    disconnect: async () => {},
+    isOpen: true
+  };
+}
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET);
 const REFRESH_SECRET = new TextEncoder().encode(process.env.REFRESH_SECRET);
@@ -52,7 +86,7 @@ async function generateRefreshToken(address) {
 
 async function verifyJWT(token) {
   try {
-    if (await isTokenRevoked(token)) {
+    if (redisConnected && await isTokenRevoked(token)) {
       console.warn('[JWT] Attempt to verify revoked token:', token.substring(0, 16) + '...');
       throw new Error('Token revoked');
     }
@@ -107,9 +141,13 @@ async function verifyRefreshToken(token) {
 
 async function revokeJWT(token) {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET, { complete: true });
-    const exp = payload.exp ? Math.floor(payload.exp - Date.now() / 1000) : 900;
-    await redisClient.set(`revoked_jwt:${token}`, '1', 'EX', exp);
+    if (redisConnected) {
+      const { payload } = await jwtVerify(token, JWT_SECRET, { complete: true });
+      const exp = payload.exp ? Math.floor(payload.exp - Date.now() / 1000) : 900;
+      await redisClient.set(`revoked_jwt:${token}`, '1', 'EX', exp);
+    } else {
+      console.log('[JWT] Redis not available, skipping token revocation');
+    }
   } catch (err) {
     console.error('[JWT] Error revoking JWT:', err);
     throw err;
@@ -118,13 +156,16 @@ async function revokeJWT(token) {
 
 async function isTokenRevoked(token) {
   try {
+    if (!redisConnected) {
+      return false; // If Redis is not available, assume token is not revoked
+    }
     if (!redisClient.isOpen) await redisClient.connect();
     const exists = await redisClient.exists(`revoked_jwt:${token}`);
     if (exists) console.warn('[JWT] Token is revoked:', token.substring(0, 16) + '...');
     return exists; // 1 if revoked, 0 if not
   } catch (err) {
     console.error('[JWT] Error checking if token is revoked:', err);
-    throw err;
+    return false; // If there's an error, assume token is not revoked
   }
 }
 

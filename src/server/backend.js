@@ -80,26 +80,63 @@ async function startServer() {
     //     next();
     // });
     // d:/Work/2025/CyberBet.Games/source/database-update/database_update/databases/mongodb/data
-    const redisClient = redis.createClient({
-        socket: {
-            host: process.env.REDIS_HOST,
-            port: process.env.REDIS_PORT,
-        },
-        password: process.env.REDIS_PASSWORD,
-    });
+    // Check if Redis should be used in development
+    const useRedis = process.env.NODE_ENV === 'production' || process.env.USE_REDIS === 'true';
 
-    await redisClient.connect().catch((error) => {
-        console.error('Redis connection failed |', error);
-        process.exit(1);
-    });
-    redisClient.on('error', (err) => console.error('Redis Client Error |', err));
-    const unprotectedRoutes = CreateUnprotectedRoutes(redisClient);
-    const authRoutesSui = createAuthRouterSui(redisClient);
-    const authRoutesCardano = createAuthRouterCardano(redisClient);
-    const authRoutesBitcoin = createAuthRouterBitcoin(redisClient);
-    const authRoutesEthereum = createAuthRouterEthereum(redisClient);
-    const authRoutesAptos = createAuthRouterAptos(redisClient);
-    const authRoutesSolana = createAuthRouterSolana(redisClient);
+    let redisConnected = false;
+    let effectiveRedisClient;
+
+    if (useRedis) {
+        const redisClient = redis.createClient({
+            socket: {
+                host: process.env.REDIS_HOST,
+                port: process.env.REDIS_PORT,
+            },
+            password: process.env.REDIS_PASSWORD,
+        });
+
+        try {
+            await redisClient.connect();
+            redisConnected = true;
+            effectiveRedisClient = redisClient;
+            console.log('✅ Redis connected successfully');
+        } catch (error) {
+            console.error('❌ Redis connection failed:', error.message);
+            redisConnected = false;
+            effectiveRedisClient = createMockRedisClient();
+        }
+    } else {
+        console.log('⚠️  Redis disabled for development');
+        redisConnected = false;
+        effectiveRedisClient = createMockRedisClient();
+    }
+
+    function createMockRedisClient() {
+        return {
+            get: async () => null,
+            set: async () => 'OK',
+            del: async () => 1,
+            exists: async () => 0,
+            expire: async () => 1,
+            keys: async () => [],
+            flushAll: async () => 'OK',
+            on: () => {},
+            quit: async () => {},
+            disconnect: async () => {},
+            isOpen: true
+        };
+    }
+    if (redisConnected) {
+        redisClient.on('error', (err) => console.error('Redis Client Error |', err));
+    }
+
+    const unprotectedRoutes = CreateUnprotectedRoutes(effectiveRedisClient);
+    const authRoutesSui = createAuthRouterSui(effectiveRedisClient);
+    const authRoutesCardano = createAuthRouterCardano(effectiveRedisClient);
+    const authRoutesBitcoin = createAuthRouterBitcoin(effectiveRedisClient);
+    const authRoutesEthereum = createAuthRouterEthereum(effectiveRedisClient);
+    const authRoutesAptos = createAuthRouterAptos(effectiveRedisClient);
+    const authRoutesSolana = createAuthRouterSolana(effectiveRedisClient);
     app.use('/api', unprotectedRoutes);
     app.use('/api', authRoutesSui);
     app.use('/api', authRoutesCardano);
@@ -108,7 +145,7 @@ async function startServer() {
     app.use('/api', authRoutesAptos);
     app.use('/api', authRoutesSolana);
 
-    const protectedRoutes = CreateProtectedRoutes(redisClient);
+    const protectedRoutes = CreateProtectedRoutes(effectiveRedisClient);
     app.use('/api', protectedRoutes);
 
     // Serve static files from the dist folder

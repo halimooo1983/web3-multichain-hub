@@ -21,19 +21,53 @@ const pool = new Pool({
 
 ////////////////////////////////////////////////////////////////
 
-const redisClient = redis.createClient({
-    url: process.env.REDIS_URL,
-    password: process.env.REDIS_PASSWORD,
-});
+let redisClient;
+let redisConnected = false;
 
-redisClient.on('error', (error) => {
-    console.error('[REDIS] Connection error:', error);
-});
+// Check if Redis should be used in development
+const useRedis = process.env.NODE_ENV === 'production' || process.env.USE_REDIS === 'true';
 
-await redisClient.connect().catch((error) => {
-    console.error('[REDIS] Failed to connect:', error);
-    process.exit(1);
-});
+if (useRedis) {
+    redisClient = redis.createClient({
+        url: process.env.REDIS_URL,
+        password: process.env.REDIS_PASSWORD,
+    });
+
+    redisClient.on('error', (error) => {
+        console.error('[REDIS] Connection error:', error);
+    });
+
+    try {
+        await redisClient.connect();
+        redisConnected = true;
+        console.log('[REDIS] Connected successfully');
+    } catch (error) {
+        console.error('[REDIS] Failed to connect:', error.message);
+        console.log('[REDIS] Continuing without Redis for development...');
+        redisConnected = false;
+        redisClient = createMockRedisClient();
+    }
+} else {
+    console.log('[REDIS] Disabled for development');
+    redisConnected = false;
+    redisClient = createMockRedisClient();
+}
+
+function createMockRedisClient() {
+    return {
+        get: async () => null,
+        set: async () => 'OK',
+        del: async () => 1,
+        exists: async () => 0,
+        expire: async () => 1,
+        keys: async () => [],
+        flushAll: async () => 'OK',
+        on: () => {},
+        quit: async () => {},
+        disconnect: async () => {},
+        isOpen: true
+    };
+}
 
 ////////////////////////////////////////////////////////////////
 
@@ -49,24 +83,28 @@ async function createUserProfile(walletAddress, cryptoSelected) {
 
 async function onAuthentication(walletAddress, walletSelected, cryptoSelected, authToken) {
     try {
-        // Fetch all active sessions for the wallet from Redis
-        const activeSessions = await redisClient.keys(`auth_token_${walletAddress}_*`);
+        if (redisConnected) {
+            // Fetch all active sessions for the wallet from Redis
+            const activeSessions = await redisClient.keys(`auth_token_${walletAddress}_*`);
 
-        // Invalidate all previous sessions except the current one
-        for (const sessionKey of activeSessions) {
-            if (!sessionKey.endsWith(authToken)) {
-                await redisClient.del(sessionKey);
+            // Invalidate all previous sessions except the current one
+            for (const sessionKey of activeSessions) {
+                if (!sessionKey.endsWith(authToken)) {
+                    await redisClient.del(sessionKey);
+                }
             }
+
+            // Log the new session in Redis
+            const sessionKey = `auth_token_${walletAddress}_${authToken}`;
+            await redisClient.set(sessionKey, JSON.stringify({ walletSelected, cryptoSelected }), {
+                EX: 900 // Set expiration to 15 minutes (900 seconds)
+            });
+        } else {
+            console.log('[AUTH] Redis not available, skipping session management');
         }
 
         // Disconnect all WebSocket connections for the wallet
         disconnectAllSocketsForWallet(walletAddress);
-
-        // Log the new session in Redis
-        const sessionKey = `auth_token_${walletAddress}_${authToken}`;
-        await redisClient.set(sessionKey, JSON.stringify({ walletSelected, cryptoSelected }), {
-            EX: 900 // Set expiration to 15 minutes (900 seconds)
-        });
 
     } catch (error) {
         console.error('[AUTH] Error during authentication:', error);

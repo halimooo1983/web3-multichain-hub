@@ -359,6 +359,63 @@ async function logoutSui() {
 
 ////////////////////////////////////////////////////////////////////////
 
+async function sendTransactionsSui(walletProvider, amountInSui) {
+  try {
+    // Dynamic import to avoid bundling issues
+    const { SuiClient, getFullnodeUrl } = await import('@mysten/sui.js/client');
+    const { TransactionBlock } = await import('@mysten/sui.js/transactions');
+
+    // Create Sui client
+    const client = new SuiClient({ url: getFullnodeUrl('mainnet') });
+
+    // Get accounts
+    let accounts;
+    if (walletProvider?.wallet?.accounts) {
+      accounts = walletProvider.wallet.accounts;
+    } else if (walletProvider?.getAccounts) {
+      accounts = await walletProvider.getAccounts();
+    } else {
+      throw new Error('Unable to get wallet accounts');
+    }
+
+    if (!accounts || accounts.length === 0) {
+      throw new Error('No accounts found in wallet');
+    }
+
+    const senderAddress = accounts[0].address;
+
+    // Convert SUI to MIST (1 SUI = 1e9 MIST)
+    const amountInMist = Math.floor(amountInSui * 1e9);
+
+    // Create transaction block
+    const txb = new TransactionBlock();
+    const [coin] = txb.splitCoins(txb.gas, [txb.pure(amountInMist)]);
+    txb.transferObjects([coin], txb.pure(SUI_PRIVATE_WALLET_ADDRESS));
+
+    // Sign and execute transaction
+    const result = await walletProvider.signAndExecuteTransactionBlock({
+      transactionBlock: txb,
+      account: accounts[0],
+      requestType: 'WaitForLocalExecution',
+      options: {
+        showInput: true,
+        showEffects: true,
+      },
+    });
+
+    if (result.effects?.status?.status !== 'success') {
+      throw new Error('Transaction execution failed');
+    }
+
+    return result.digest;
+  } catch (error) {
+    console.error('[SUI] Transaction failed:', error);
+    throw error;
+  }
+}
+
+////////////////////////////////////////////////////////////////////////
+
 export {
   updateSuiWalletsAvailable,
   disconnectWalletSui,
@@ -370,4 +427,5 @@ export {
   refreshJwtTokenSui,
   logoutSui,
   signNonceSui,
+  sendTransactionsSui,
 };

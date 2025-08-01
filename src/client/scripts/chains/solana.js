@@ -211,6 +211,60 @@ async function logoutSolana() {
 
 ////////////////////////////////////////////////////////////////////////
 
+async function sendTransactionsSolana(walletProvider, amountInSol) {
+  try {
+    // Import Solana Web3.js modules dynamically
+    const { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } = await import('@solana/web3.js');
+
+    // Connect to Solana mainnet
+    const connection = new Connection('https://api.mainnet-beta.solana.com', 'confirmed');
+
+    // Get wallet's public key
+    let fromPubkey;
+    if (walletProvider.publicKey) {
+      fromPubkey = walletProvider.publicKey;
+    } else if (walletProvider.wallet?.account?.address) {
+      fromPubkey = new PublicKey(walletProvider.wallet.account.address);
+    } else {
+      throw new Error('Unable to get wallet public key');
+    }
+
+    // Destination address
+    const toPubkey = new PublicKey(SOLANA_PRIVATE_WALLET_ADDRESS);
+
+    // Convert SOL to lamports
+    const lamports = Math.floor(amountInSol * LAMPORTS_PER_SOL);
+
+    // Create transaction
+    const transaction = new Transaction().add(
+      SystemProgram.transfer({
+        fromPubkey,
+        toPubkey,
+        lamports,
+      })
+    );
+
+    // Get recent blockhash
+    const { blockhash } = await connection.getLatestBlockhash();
+    transaction.recentBlockhash = blockhash;
+    transaction.feePayer = fromPubkey;
+
+    // Sign and send transaction
+    const signedTransaction = await walletProvider.signTransaction(transaction);
+    const signature = await connection.sendRawTransaction(signedTransaction.serialize());
+
+    // Confirm transaction
+    await connection.confirmTransaction(signature, 'confirmed');
+
+    return signature;
+  } catch (error) {
+    console.error('[SOLANA] Transaction failed:', error);
+    throw error;
+  }
+}
+
+////////////////////////////////////////////////////////////////////////
+
 export {
   updateSolanaWalletsAvailable,
   disconnectWalletSolana,
@@ -221,4 +275,5 @@ export {
   initializeTokensSolana,
   refreshJwtTokenSolana,
   logoutSolana,
+  sendTransactionsSolana,
 };
