@@ -39,6 +39,7 @@ const PageGamesDisplay = computed(() => defineAsyncComponent(() => import(`./com
 const PageUnifiedTransactions = computed(() => defineAsyncComponent(() => import(`./components/pages/PageUnifiedTransactions.vue`)));
 const Header = computed(() => defineAsyncComponent(() => import(`./components/others/Header.vue`)));
 const Footer = computed(() => defineAsyncComponent(() => import(`./components/others/Footer.vue`)));
+const BackgroundAndButtons = computed(() => defineAsyncComponent(() => import(`./components/BackgroundAndButtons.vue`)));
 
 ////////////////////////////////////////////////////////////////////////////////////
 
