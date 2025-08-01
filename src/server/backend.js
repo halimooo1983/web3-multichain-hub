@@ -88,10 +88,16 @@ async function startServer() {
         password: process.env.REDIS_PASSWORD,
     });
 
+    let redisConnected = false;
     await redisClient.connect().catch((error) => {
         console.error('Redis connection failed |', error);
-        process.exit(1);
+        console.log('Continuing without Redis for development...');
+        redisConnected = false;
     });
+
+    if (redisConnected !== false) {
+        redisConnected = true;
+    }
     redisClient.on('error', (err) => console.error('Redis Client Error |', err));
     const unprotectedRoutes = CreateUnprotectedRoutes(redisClient);
     const authRoutesSui = createAuthRouterSui(redisClient);
