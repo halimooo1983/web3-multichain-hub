@@ -103,43 +103,7 @@ const blockchainHandlers = {
     name: 'Bitcoin',
     symbol: 'BTC',
     sendTransaction: async (amount, walletProvider, walletType) => {
-      if (walletType === 'xverse') {
-        const { request } = await import('sats-connect');
-        const satoshis = Math.floor(amount * 100000000); // Convert BTC to satoshis
-        
-        const sendBtcOptions = {
-          payload: {
-            network: 'Mainnet',
-            recipients: [
-              {
-                address: process.env.BITCOIN_PRIVATE_WALLET_ADDRESS || 'your-btc-address',
-                amountSats: satoshis,
-              },
-            ],
-            senderAddress: walletProvider.address,
-          },
-          onFinish: (response) => {
-            if (response.txid) {
-              return response.txid;
-            }
-          },
-          onCancel: () => {
-            throw new Error('Transaction cancelled by user');
-          },
-        };
-        
-        const result = await request('sendTransfer', sendBtcOptions);
-        return result.txid;
-      } else if (walletType === 'unisat') {
-        const satoshis = Math.floor(amount * 100000000);
-        const txid = await window.unisat.sendBitcoin(
-          process.env.BITCOIN_PRIVATE_WALLET_ADDRESS || 'your-btc-address',
-          satoshis
-        );
-        return txid;
-      } else {
-        throw new Error(`Bitcoin transactions not yet implemented for ${walletType}`);
-      }
+      return await sendTransactionsBitcoin(walletProvider, amount, walletType);
     },
     getProvider: (walletType) => {
       return cryptobet.bitcoin[walletType]?.provider;
