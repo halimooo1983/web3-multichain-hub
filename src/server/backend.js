@@ -114,14 +114,17 @@ async function startServer() {
     if (redisConnected !== false) {
         redisConnected = true;
     }
-    redisClient.on('error', (err) => console.error('Redis Client Error |', err));
-    const unprotectedRoutes = CreateUnprotectedRoutes(redisClient);
-    const authRoutesSui = createAuthRouterSui(redisClient);
-    const authRoutesCardano = createAuthRouterCardano(redisClient);
-    const authRoutesBitcoin = createAuthRouterBitcoin(redisClient);
-    const authRoutesEthereum = createAuthRouterEthereum(redisClient);
-    const authRoutesAptos = createAuthRouterAptos(redisClient);
-    const authRoutesSolana = createAuthRouterSolana(redisClient);
+    if (redisConnected) {
+        redisClient.on('error', (err) => console.error('Redis Client Error |', err));
+    }
+
+    const unprotectedRoutes = CreateUnprotectedRoutes(effectiveRedisClient);
+    const authRoutesSui = createAuthRouterSui(effectiveRedisClient);
+    const authRoutesCardano = createAuthRouterCardano(effectiveRedisClient);
+    const authRoutesBitcoin = createAuthRouterBitcoin(effectiveRedisClient);
+    const authRoutesEthereum = createAuthRouterEthereum(effectiveRedisClient);
+    const authRoutesAptos = createAuthRouterAptos(effectiveRedisClient);
+    const authRoutesSolana = createAuthRouterSolana(effectiveRedisClient);
     app.use('/api', unprotectedRoutes);
     app.use('/api', authRoutesSui);
     app.use('/api', authRoutesCardano);
