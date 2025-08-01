@@ -14,7 +14,7 @@
 </template>
 
 <script setup>
-import { useGlobalStore } from '../../stores/global.js';
+import { useGlobalStore } from '@/client/stores/global.js';
 import { storeToRefs } from 'pinia';
 
 const store = useGlobalStore();
