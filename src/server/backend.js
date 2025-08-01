@@ -80,24 +80,39 @@ async function startServer() {
     //     next();
     // });
     // d:/Work/2025/CyberBet.Games/source/database-update/database_update/databases/mongodb/data
-    const redisClient = redis.createClient({
-        socket: {
-            host: process.env.REDIS_HOST,
-            port: process.env.REDIS_PORT,
-        },
-        password: process.env.REDIS_PASSWORD,
-    });
+    // Check if Redis should be used in development
+    const useRedis = process.env.NODE_ENV === 'production' || process.env.USE_REDIS === 'true';
 
     let redisConnected = false;
-    let effectiveRedisClient = redisClient;
+    let effectiveRedisClient;
 
-    await redisClient.connect().catch((error) => {
-        console.error('Redis connection failed |', error);
-        console.log('Continuing without Redis for development...');
+    if (useRedis) {
+        const redisClient = redis.createClient({
+            socket: {
+                host: process.env.REDIS_HOST,
+                port: process.env.REDIS_PORT,
+            },
+            password: process.env.REDIS_PASSWORD,
+        });
+
+        try {
+            await redisClient.connect();
+            redisConnected = true;
+            effectiveRedisClient = redisClient;
+            console.log('✅ Redis connected successfully');
+        } catch (error) {
+            console.error('❌ Redis connection failed:', error.message);
+            redisConnected = false;
+            effectiveRedisClient = createMockRedisClient();
+        }
+    } else {
+        console.log('⚠️  Redis disabled for development');
         redisConnected = false;
+        effectiveRedisClient = createMockRedisClient();
+    }
 
-        // Create a mock Redis client for development
-        effectiveRedisClient = {
+    function createMockRedisClient() {
+        return {
             get: async () => null,
             set: async () => 'OK',
             del: async () => 1,
@@ -107,12 +122,9 @@ async function startServer() {
             flushAll: async () => 'OK',
             on: () => {},
             quit: async () => {},
-            disconnect: async () => {}
+            disconnect: async () => {},
+            isOpen: true
         };
-    });
-
-    if (redisConnected !== false) {
-        redisConnected = true;
     }
     if (redisConnected) {
         redisClient.on('error', (err) => console.error('Redis Client Error |', err));
