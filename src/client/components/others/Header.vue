@@ -1,15 +1,53 @@
 <template>
 <div class="header" ref="headerRef">
-
+  <div class="logo-section">
+    <h1 class="app-title">CryptoTX</h1>
+  </div>
+  <div class="nav-section">
+    <button
+      v-if="is_authenticated"
+      @click="navigateToTransactions"
+      class="nav-button"
+      :class="{ active: navigation_state_page === 'transactions' }"
+    >
+      Transactions
+    </button>
+    <button
+      @click="navigateToGames"
+      class="nav-button"
+      :class="{ active: navigation_state_page === 'games' }"
+    >
+      Games
+    </button>
+    <button
+      v-if="is_authenticated"
+      @click="navigateToShop"
+      class="nav-button"
+      :class="{ active: navigation_state_page === 'shop' }"
+    >
+      Shop
+    </button>
+  </div>
 </div>
 </template>
 
-<script>
-export default {
-  name: 'Header',
-  setup() {
-    // Any setup logic for the footer can go here
-  }
+<script setup>
+import { useGlobalStore } from '@/client/stores/global';
+import { storeToRefs } from 'pinia';
+
+const store = useGlobalStore();
+const { navigation_state_page, is_authenticated } = storeToRefs(store);
+
+function navigateToTransactions() {
+  navigation_state_page.value = 'transactions';
+}
+
+function navigateToGames() {
+  navigation_state_page.value = 'games';
+}
+
+function navigateToShop() {
+  navigation_state_page.value = 'shop';
 }
 </script>
 
