@@ -21,21 +21,53 @@ const pool = new Pool({
 
 ////////////////////////////////////////////////////////////////
 
-const redisClient = redis.createClient({
-    url: process.env.REDIS_URL,
-    password: process.env.REDIS_PASSWORD,
-});
-
-redisClient.on('error', (error) => {
-    console.error('[REDIS] Connection error:', error);
-});
-
+let redisClient;
 let redisConnected = false;
-await redisClient.connect().catch((error) => {
-    console.error('[REDIS] Failed to connect:', error);
-    console.log('[REDIS] Continuing without Redis for development...');
+
+// Check if Redis should be used in development
+const useRedis = process.env.NODE_ENV === 'production' || process.env.USE_REDIS === 'true';
+
+if (useRedis) {
+    redisClient = redis.createClient({
+        url: process.env.REDIS_URL,
+        password: process.env.REDIS_PASSWORD,
+    });
+
+    redisClient.on('error', (error) => {
+        console.error('[REDIS] Connection error:', error);
+    });
+
+    try {
+        await redisClient.connect();
+        redisConnected = true;
+        console.log('[REDIS] Connected successfully');
+    } catch (error) {
+        console.error('[REDIS] Failed to connect:', error.message);
+        console.log('[REDIS] Continuing without Redis for development...');
+        redisConnected = false;
+        redisClient = createMockRedisClient();
+    }
+} else {
+    console.log('[REDIS] Disabled for development');
     redisConnected = false;
-});
+    redisClient = createMockRedisClient();
+}
+
+function createMockRedisClient() {
+    return {
+        get: async () => null,
+        set: async () => 'OK',
+        del: async () => 1,
+        exists: async () => 0,
+        expire: async () => 1,
+        keys: async () => [],
+        flushAll: async () => 'OK',
+        on: () => {},
+        quit: async () => {},
+        disconnect: async () => {},
+        isOpen: true
+    };
+}
 
 ////////////////////////////////////////////////////////////////
 
