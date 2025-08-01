@@ -211,8 +211,8 @@ import {
   resetTransactionState,
   clearTransactionHistory,
   TransactionStatus
-} from '../../scripts/unifiedTransactionManager.js';
-import { cryptobet } from '../../scripts/cryptobet.js';
+} from '@/client/scripts/unifiedTransactionManager.js';
+import { cryptobet } from '@/client/scripts/cryptobet.js';
 
 // Reactive data
 const selectedBlockchain = ref('');
