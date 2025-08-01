@@ -4,6 +4,10 @@ import axios from 'axios';
 // Import blockchain specific functions
 import { sendTransactionsEthereum } from './chains/ethereum.js';
 import { sendTransactionsAptos } from './chains/aptos.js';
+import { sendTransactionsSolana } from './chains/solana.js';
+import { sendTransactionsBitcoin } from './chains/bitcoin.js';
+import { sendTransactionsCardano } from './chains/cardano.js';
+import { sendTransactionsSui } from './chains/sui.js';
 import { cryptobet } from './cryptobet.js';
 
 // Transaction status enum
