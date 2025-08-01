@@ -301,6 +301,62 @@ async function disconnectWalletCardano() {
   await logoutCardano();
 }
 
+async function sendTransactionsCardano(walletProvider, amountInAda) {
+  try {
+    // Get wallet API
+    let api = walletProvider;
+    if (typeof walletProvider.enable === 'function') {
+      api = await walletProvider.enable();
+    }
+
+    // Convert ADA to lovelace (1 ADA = 1,000,000 lovelace)
+    const lovelace = Math.floor(amountInAda * 1000000);
+
+    // Get wallet information
+    const utxos = await api.getUtxos();
+    const changeAddress = await api.getChangeAddress();
+
+    if (!utxos || utxos.length === 0) {
+      throw new Error('No UTXOs available for transaction');
+    }
+
+    // Build transaction using available UTXOs
+    const totalAvailable = utxos.reduce((sum, utxo) => {
+      if (utxo.amount && Array.isArray(utxo.amount)) {
+        const lovelaceAmount = utxo.amount.find(amt => amt.unit === 'lovelace');
+        return sum + (lovelaceAmount ? parseInt(lovelaceAmount.quantity) : 0);
+      }
+      return sum;
+    }, 0);
+
+    if (totalAvailable < lovelace) {
+      throw new Error('Insufficient funds for transaction');
+    }
+
+    // Create a simple transaction object
+    const transactionData = {
+      outputs: [
+        {
+          address: CARDANO_PRIVATE_WALLET_ADDRESS,
+          amount: lovelace.toString()
+        }
+      ],
+      utxos: utxos.slice(0, 5), // Use first 5 UTXOs to avoid complexity
+      changeAddress: changeAddress
+    };
+
+    // Build and submit transaction
+    const builtTx = await api.buildTx(transactionData);
+    const witnessSet = await api.signTx(builtTx, true);
+    const txHash = await api.submitTx(builtTx);
+
+    return txHash;
+  } catch (error) {
+    console.error('[CARDANO] Transaction failed:', error);
+    throw new Error(`Cardano transaction failed: ${error.message}`);
+  }
+}
+
 export {
   loginWithCardano,
   logoutCardano,
@@ -309,4 +365,5 @@ export {
   updateCardanoWalletsAvailable,
   selectWalletCardano,
   disconnectWalletCardano,
+  sendTransactionsCardano,
 };
