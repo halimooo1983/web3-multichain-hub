@@ -37,6 +37,9 @@ const PageJackIn = computed(() => defineAsyncComponent(() => import(`./component
 const PageShop = computed(() => defineAsyncComponent(() => import(`./components/pages/PageShop.vue`)));
 const PageGamesDisplay = computed(() => defineAsyncComponent(() => import(`./components/pages/PageGamesDisplay.vue`)));
 const PageUnifiedTransactions = computed(() => defineAsyncComponent(() => import(`./components/pages/PageUnifiedTransactions.vue`)));
+const PageServerOffline = computed(() => defineAsyncComponent(() => import(`./components/pages/PageServerOffline.vue`)));
+const PageOffline = computed(() => defineAsyncComponent(() => import(`./components/pages/PageOffline.vue`)));
+const PageMobile = computed(() => defineAsyncComponent(() => import(`./components/pages/PageMobile.vue`)));
 const Header = computed(() => defineAsyncComponent(() => import(`./components/others/Header.vue`)));
 const Footer = computed(() => defineAsyncComponent(() => import(`./components/others/Footer.vue`)));
 const BackgroundAndButtons = computed(() => defineAsyncComponent(() => import(`./components/BackgroundAndButtons.vue`)));
