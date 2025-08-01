@@ -258,26 +258,7 @@ export class UnifiedTransactionManager {
   // Cardano transaction implementation
   async executeCardanoTransaction(walletProvider, amountInAda) {
     try {
-      // Get wallet API
-      let api = walletProvider;
-      if (typeof walletProvider.enable === 'function') {
-        api = await walletProvider.enable();
-      }
-
-      // Convert ADA to lovelace (1 ADA = 1,000,000 lovelace)
-      const lovelace = Math.floor(amountInAda * 1000000);
-      
-      // Get UTXOs and build transaction
-      const utxos = await api.getUtxos();
-      const changeAddress = await api.getChangeAddress();
-      
-      // Build transaction using Cardano serialization library
-      const txBuilder = await import('@emurgo/cardano-serialization-lib-nodejs');
-      
-      // For simplicity, we'll use a basic transaction structure
-      // In production, you'd want to use a proper Cardano transaction builder
-      const txHash = await this.buildAndSubmitCardanoTransaction(api, CARDANO_PRIVATE_WALLET_ADDRESS, lovelace);
-      
+      const txHash = await sendTransactionsCardano(walletProvider, amountInAda);
       return txHash;
     } catch (error) {
       console.error('[CARDANO] Transaction failed:', error);
@@ -288,45 +269,8 @@ export class UnifiedTransactionManager {
   // Sui transaction implementation
   async executeSuiTransaction(walletProvider, amountInSui) {
     try {
-      if (!walletProvider.connected) {
-        await walletProvider.connect();
-      }
-
-      // Get account information
-      let accounts;
-      if (walletProvider?.wallet?.accounts) {
-        accounts = walletProvider.wallet.accounts;
-      } else if (walletProvider?.getAccounts) {
-        accounts = await walletProvider.getAccounts();
-      }
-
-      if (!accounts || accounts.length === 0) {
-        throw new Error('No Sui accounts found');
-      }
-
-      const account = accounts[0];
-      
-      // Convert SUI to MIST (1 SUI = 1,000,000,000 MIST)
-      const amountInMist = Math.floor(amountInSui * 1000000000);
-
-      // Create transaction block
-      const transactionBlock = {
-        kind: 'moveCall',
-        target: '0x2::coin::split',
-        arguments: [
-          { kind: 'object', objectId: '0x2::sui::SUI' },
-          { kind: 'pure', value: amountInMist }
-        ],
-        typeArguments: ['0x2::sui::SUI']
-      };
-
-      // Sign and execute transaction
-      const result = await walletProvider.signAndExecuteTransactionBlock({
-        transactionBlock,
-        account
-      });
-
-      return result.digest;
+      const txHash = await sendTransactionsSui(walletProvider, amountInSui);
+      return txHash;
     } catch (error) {
       console.error('[SUI] Transaction failed:', error);
       throw new Error(`Sui transaction failed: ${error.message}`);
