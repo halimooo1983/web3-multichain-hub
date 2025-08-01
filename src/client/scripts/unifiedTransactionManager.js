@@ -143,42 +143,7 @@ const blockchainHandlers = {
     name: 'Cardano',
     symbol: 'ADA',
     sendTransaction: async (amount, walletProvider, walletType) => {
-      // Cardano transaction implementation
-      const lovelaceAmount = Math.floor(amount * 1000000); // Convert ADA to Lovelace
-      
-      // Get wallet API
-      let api = walletProvider;
-      if (typeof walletProvider.enable === "function") {
-        api = await walletProvider.enable();
-      }
-      
-      // Get UTXOs
-      const utxos = await api.getUtxos();
-      const changeAddress = await api.getChangeAddress();
-      
-      // Build transaction (simplified version)
-      const txBuilder = {
-        outputs: [{
-          address: process.env.CARDANO_PRIVATE_WALLET_ADDRESS || 'your-cardano-address',
-          amount: {
-            coin: lovelaceAmount
-          }
-        }],
-        fee: 200000, // 0.2 ADA fee (simplified)
-        ttl: null
-      };
-      
-      // This is a simplified implementation - in reality, you'd need to:
-      // 1. Calculate proper fees
-      // 2. Select appropriate UTXOs
-      // 3. Handle change output
-      // 4. Build proper CBOR transaction
-      
-      const tx = await api.buildTx(txBuilder);
-      const signedTx = await api.signTx(tx);
-      const txHash = await api.submitTx(signedTx);
-      
-      return txHash;
+      return await sendTransactionsCardano(walletProvider, amount, walletType);
     },
     getProvider: (walletType) => {
       return cryptobet.cardano[walletType]?.provider;
