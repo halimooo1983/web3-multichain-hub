@@ -5,20 +5,48 @@ import dotenv from 'dotenv';
 import redis from 'redis';
 dotenv.config();
 
-const redisClient = redis.createClient({
-  url: process.env.REDIS_URL,
-  password: process.env.REDIS_PASSWORD,
-});
-
+let redisClient;
 let redisConnected = false;
-await redisClient.connect().catch((error) => {
-  console.error('Redis connection failed', error);
-  console.log('Continuing without Redis for development...');
-  redisConnected = false;
-});
 
-if (redisConnected !== false) {
-  redisConnected = true;
+// Check if Redis should be used in development
+const useRedis = process.env.NODE_ENV === 'production' || process.env.USE_REDIS === 'true';
+
+if (useRedis) {
+  redisClient = redis.createClient({
+    url: process.env.REDIS_URL,
+    password: process.env.REDIS_PASSWORD,
+  });
+
+  try {
+    await redisClient.connect();
+    redisConnected = true;
+    console.log('[JWT] Redis connected successfully');
+  } catch (error) {
+    console.error('[JWT] Redis connection failed:', error.message);
+    console.log('[JWT] Continuing without Redis for development...');
+    redisConnected = false;
+    redisClient = createMockRedisClient();
+  }
+} else {
+  console.log('[JWT] Redis disabled for development');
+  redisConnected = false;
+  redisClient = createMockRedisClient();
+}
+
+function createMockRedisClient() {
+  return {
+    get: async () => null,
+    set: async () => 'OK',
+    del: async () => 1,
+    exists: async () => 0,
+    expire: async () => 1,
+    keys: async () => [],
+    flushAll: async () => 'OK',
+    on: () => {},
+    quit: async () => {},
+    disconnect: async () => {},
+    isOpen: true
+  };
 }
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET);
