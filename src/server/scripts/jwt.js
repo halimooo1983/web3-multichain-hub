@@ -10,10 +10,16 @@ const redisClient = redis.createClient({
   password: process.env.REDIS_PASSWORD,
 });
 
+let redisConnected = false;
 await redisClient.connect().catch((error) => {
   console.error('Redis connection failed', error);
-  process.exit(1);
+  console.log('Continuing without Redis for development...');
+  redisConnected = false;
 });
+
+if (redisConnected !== false) {
+  redisConnected = true;
+}
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET);
 const REFRESH_SECRET = new TextEncoder().encode(process.env.REFRESH_SECRET);
