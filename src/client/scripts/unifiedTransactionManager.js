@@ -163,41 +163,7 @@ const blockchainHandlers = {
     name: 'Sui',
     symbol: 'SUI',
     sendTransaction: async (amount, walletProvider) => {
-      // Sui transaction implementation
-      const { SuiClient, getFullnodeUrl } = await import('@mysten/sui.js/client');
-      const { TransactionBlock } = await import('@mysten/sui.js/transactions');
-      
-      const client = new SuiClient({ url: getFullnodeUrl('mainnet') });
-      
-      // Get accounts
-      let accounts;
-      if (walletProvider?.wallet?.accounts) {
-        accounts = walletProvider.wallet.accounts;
-      } else if (walletProvider?.getAccounts) {
-        accounts = await walletProvider.getAccounts();
-      }
-      
-      const senderAddress = accounts[0].address;
-      const recipientAddress = process.env.SUI_PRIVATE_WALLET_ADDRESS || 'your-sui-address';
-      
-      // Convert SUI to MIST (1 SUI = 1e9 MIST)
-      const amountInMist = Math.floor(amount * 1e9);
-      
-      const txb = new TransactionBlock();
-      const [coin] = txb.splitCoins(txb.gas, [txb.pure(amountInMist)]);
-      txb.transferObjects([coin], txb.pure(recipientAddress));
-      
-      const result = await walletProvider.signAndExecuteTransactionBlock({
-        transactionBlock: txb,
-        account: accounts[0],
-        requestType: 'WaitForLocalExecution',
-        options: {
-          showInput: true,
-          showEffects: true,
-        },
-      });
-      
-      return result.digest;
+      return await sendTransactionsSui(walletProvider, amount);
     },
     getProvider: (walletType) => {
       return cryptobet.sui[walletType]?.provider;
