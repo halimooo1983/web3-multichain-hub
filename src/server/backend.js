@@ -28,6 +28,7 @@ import createAuthRouterAptos from './routes/authAptos.js';
 import createAuthRouterSolana from './routes/authSolana.js';
 import CreateProtectedRoutes from './routes/protected.js';
 import CreateUnprotectedRoutes from './routes/unprotected.js';
+import transactionLogRoutes from './routes/transactionLog.js';
 
 import './scripts/data.js'; // Import the data module to initialize the database connection
 import './scripts/websocketServer.js'; // Import the WebSocket server
@@ -80,18 +81,34 @@ async function startServer() {
     //     next();
     // });
     // d:/Work/2025/CyberBet.Games/source/database-update/database_update/databases/mongodb/data
-    const redisClient = redis.createClient({
-        socket: {
-            host: process.env.REDIS_HOST,
-            port: process.env.REDIS_PORT,
-        },
-        password: process.env.REDIS_PASSWORD,
-    });
+    let redisClient;
 
-    await redisClient.connect().catch((error) => {
+    try {
+        redisClient = redis.createClient({
+            socket: {
+                host: process.env.REDIS_HOST,
+                port: process.env.REDIS_PORT,
+            },
+            password: process.env.REDIS_PASSWORD,
+        });
+
+        await redisClient.connect();
+        console.log('Redis connected successfully');
+    } catch (error) {
         console.error('Redis connection failed |', error);
-        process.exit(1);
-    });
+        console.log('Running without Redis for development...');
+
+        // Create a mock Redis client for development
+        redisClient = {
+            get: async () => null,
+            set: async () => 'OK',
+            del: async () => 1,
+            exists: async () => 0,
+            expire: async () => 1,
+            on: () => {},
+            isOpen: false
+        };
+    }
     redisClient.on('error', (err) => console.error('Redis Client Error |', err));
     const unprotectedRoutes = CreateUnprotectedRoutes(redisClient);
     const authRoutesSui = createAuthRouterSui(redisClient);
@@ -110,6 +127,9 @@ async function startServer() {
 
     const protectedRoutes = CreateProtectedRoutes(redisClient);
     app.use('/api', protectedRoutes);
+
+    // Transaction logging routes
+    app.use('/api', transactionLogRoutes);
 
     // Serve static files from the dist folder
     const distPath = path.resolve(process.cwd(), 'dist');

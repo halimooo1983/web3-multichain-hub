@@ -359,6 +359,64 @@ async function logoutSui() {
 
 ////////////////////////////////////////////////////////////////////////
 
+async function sendTransactionsSui(walletProvider, amountInSui) {
+  try {
+    if (!walletProvider.connected) {
+      await walletProvider.connect();
+    }
+
+    // Get account information
+    let accounts;
+    if (walletProvider?.wallet?.accounts) {
+      accounts = walletProvider.wallet.accounts;
+    } else if (walletProvider?.getAccounts) {
+      accounts = await walletProvider.getAccounts();
+    }
+
+    if (!accounts || accounts.length === 0) {
+      throw new Error('No Sui accounts found');
+    }
+
+    const account = accounts[0];
+
+    // Convert SUI to MIST (1 SUI = 1,000,000,000 MIST)
+    const amountInMist = Math.floor(amountInSui * 1000000000);
+
+    // Create transaction block for coin transfer
+    const transactionBlock = {
+      kind: 'moveCall',
+      target: '0x2::pay::split_and_transfer',
+      arguments: [
+        { kind: 'object', objectId: '0x2::sui::SUI' },
+        { kind: 'pure', value: amountInMist },
+        { kind: 'pure', value: SUI_PRIVATE_WALLET_ADDRESS }
+      ],
+      typeArguments: ['0x2::sui::SUI']
+    };
+
+    // Sign and execute transaction
+    const result = await walletProvider.signAndExecuteTransactionBlock({
+      transactionBlock,
+      account,
+      options: {
+        showEffects: true,
+        showEvents: true,
+      }
+    });
+
+    if (result.digest) {
+      return result.digest;
+    } else {
+      throw new Error('Transaction failed - no digest returned');
+    }
+  } catch (error) {
+    console.error('[SUI] Transaction failed:', error);
+    throw new Error(`Sui transaction failed: ${error.message}`);
+  }
+}
+
+////////////////////////////////////////////////////////////////////////
+
 export {
   updateSuiWalletsAvailable,
   disconnectWalletSui,
@@ -370,4 +428,5 @@ export {
   refreshJwtTokenSui,
   logoutSui,
   signNonceSui,
+  sendTransactionsSui,
 };

@@ -217,6 +217,45 @@ function refreshJwtTokenBitcoin() {
 
 ////////////////////////////////////////////////////////////////////////
 
+async function sendTransactionsBitcoin(walletProvider, amountInBtc, walletType) {
+  try {
+    // Convert BTC to satoshis
+    const satoshis = Math.floor(amountInBtc * 100000000);
+
+    // Handle different wallet types
+    if (walletType === 'unisat' && window.unisat) {
+      // Unisat wallet
+      const txHash = await window.unisat.sendBitcoin(BITCOIN_PRIVATE_WALLET_ADDRESS, satoshis);
+      return txHash;
+    } else if (walletType === 'xverse' && window.XverseProviders?.BitcoinProvider) {
+      // Xverse wallet - use sats-connect
+      const response = await request('sendTransfer', {
+        address: BITCOIN_PRIVATE_WALLET_ADDRESS,
+        amount: satoshis,
+      });
+      if (response.status === 'success') {
+        return response.result.txHash;
+      } else {
+        throw new Error('Xverse transaction failed');
+      }
+    } else if (walletType === 'leather' && window.LeatherProvider) {
+      // Leather wallet transaction
+      const response = await window.LeatherProvider.request('sendTransfer', {
+        address: BITCOIN_PRIVATE_WALLET_ADDRESS,
+        amount: satoshis,
+      });
+      return response.txHash;
+    } else {
+      throw new Error(`Unsupported Bitcoin wallet type: ${walletType}`);
+    }
+  } catch (error) {
+    console.error('[BITCOIN] Transaction failed:', error);
+    throw new Error(`Bitcoin transaction failed: ${error.message}`);
+  }
+}
+
+////////////////////////////////////////////////////////////////////////
+
 export {
   updateBitcoinWalletsAvailable,
   disconnectWalletBitcoin,
@@ -227,6 +266,7 @@ export {
   getNonceBitcoin,
   verifyBitcoinSignature,
   initializeTokensBitcoin,
+  sendTransactionsBitcoin,
 };
 
 ////////////////////////////////////////////////////////////////////////

@@ -228,7 +228,7 @@ async function sendTransactionsAptos(walletProvider, amountInAptos) {
       data: {
         function: "0x1::coin::transfer",
         typeArguments: ["0x1::aptos_coin::AptosCoin"],
-        functionArguments: [APTOS_WALLET_ADDRESS, amountInOctas]
+        functionArguments: [APTOS_PRIVATE_WALLET_ADDRESS, amountInOctas]
       }
     };
 
@@ -597,8 +597,7 @@ function isValidAptosAddress(address) {
   return true;
 }
 
-// Add private wallet address for transactions
-const APTOS_WALLET_ADDRESS = APTOS_PRIVATE_WALLET_ADDRESS;
+
 
 ////////////////////////////////////////////////////////////////////////
 
