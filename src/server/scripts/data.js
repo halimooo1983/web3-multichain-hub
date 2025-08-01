@@ -51,24 +51,28 @@ async function createUserProfile(walletAddress, cryptoSelected) {
 
 async function onAuthentication(walletAddress, walletSelected, cryptoSelected, authToken) {
     try {
-        // Fetch all active sessions for the wallet from Redis
-        const activeSessions = await redisClient.keys(`auth_token_${walletAddress}_*`);
+        if (redisConnected) {
+            // Fetch all active sessions for the wallet from Redis
+            const activeSessions = await redisClient.keys(`auth_token_${walletAddress}_*`);
 
-        // Invalidate all previous sessions except the current one
-        for (const sessionKey of activeSessions) {
-            if (!sessionKey.endsWith(authToken)) {
-                await redisClient.del(sessionKey);
+            // Invalidate all previous sessions except the current one
+            for (const sessionKey of activeSessions) {
+                if (!sessionKey.endsWith(authToken)) {
+                    await redisClient.del(sessionKey);
+                }
             }
+
+            // Log the new session in Redis
+            const sessionKey = `auth_token_${walletAddress}_${authToken}`;
+            await redisClient.set(sessionKey, JSON.stringify({ walletSelected, cryptoSelected }), {
+                EX: 900 // Set expiration to 15 minutes (900 seconds)
+            });
+        } else {
+            console.log('[AUTH] Redis not available, skipping session management');
         }
 
         // Disconnect all WebSocket connections for the wallet
         disconnectAllSocketsForWallet(walletAddress);
-
-        // Log the new session in Redis
-        const sessionKey = `auth_token_${walletAddress}_${authToken}`;
-        await redisClient.set(sessionKey, JSON.stringify({ walletSelected, cryptoSelected }), {
-            EX: 900 // Set expiration to 15 minutes (900 seconds)
-        });
 
     } catch (error) {
         console.error('[AUTH] Error during authentication:', error);
