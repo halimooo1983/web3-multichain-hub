@@ -12,6 +12,7 @@
           <PageGamesDisplay v-if="navigation_state_page === 'games'" @game-clicked="handleGameClicked" />
           <PageJackIn v-else-if="navigation_state_page === 'jackin'" />
           <PageShop v-else-if="navigation_state_page === 'shop' && is_authenticated" />
+          <PageUnifiedTransactions v-else-if="navigation_state_page === 'transactions'" />
           <BackgroundAndButtons />
         </div>
         <Footer />
