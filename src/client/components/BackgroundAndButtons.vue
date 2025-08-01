@@ -69,7 +69,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import { useGlobalStore } from '@/client/stores/global.js';
+import { useGlobalStore } from '../stores/global.js';
 import { storeToRefs } from 'pinia';
 
 // Store
