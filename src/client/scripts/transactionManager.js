@@ -215,55 +215,7 @@ export class UnifiedTransactionManager {
   // Solana transaction implementation
   async executeSolanaTransaction(walletProvider, amountInSol) {
     try {
-      if (!walletProvider) {
-        throw new Error('Solana wallet not connected');
-      }
-
-      // Use dynamic import for Solana Web3.js to avoid bundling issues
-      const { Connection, Transaction, SystemProgram, LAMPORTS_PER_SOL, PublicKey } = await import('@solana/web3.js');
-
-      // Get connection to Solana network
-      const connection = new Connection('https://api.mainnet-beta.solana.com');
-
-      // Convert SOL to lamports
-      const lamports = Math.floor(amountInSol * LAMPORTS_PER_SOL);
-
-      // Get public key from provider
-      let publicKey;
-      if (walletProvider.publicKey) {
-        publicKey = walletProvider.publicKey;
-      } else if (walletProvider.connect) {
-        const result = await walletProvider.connect();
-        publicKey = result.publicKey || walletProvider.publicKey;
-      } else {
-        throw new Error('Cannot get public key from Solana wallet');
-      }
-
-      if (!publicKey) {
-        throw new Error('Solana wallet public key not found');
-      }
-
-      // Create transaction
-      const transaction = new Transaction().add(
-        SystemProgram.transfer({
-          fromPubkey: publicKey,
-          toPubkey: new PublicKey(SOLANA_PRIVATE_WALLET_ADDRESS),
-          lamports: lamports,
-        })
-      );
-
-      // Get recent blockhash
-      const { blockhash } = await connection.getRecentBlockhash();
-      transaction.recentBlockhash = blockhash;
-      transaction.feePayer = publicKey;
-
-      // Sign and send transaction
-      const signedTransaction = await walletProvider.signTransaction(transaction);
-      const txHash = await connection.sendRawTransaction(signedTransaction.serialize());
-
-      // Wait for confirmation
-      await connection.confirmTransaction(txHash, 'confirmed');
-
+      const txHash = await sendTransactionsSolana(walletProvider, amountInSol);
       return txHash;
     } catch (error) {
       console.error('[SOLANA] Transaction failed:', error);
