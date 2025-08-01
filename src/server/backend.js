@@ -112,6 +112,9 @@ async function startServer() {
     const protectedRoutes = CreateProtectedRoutes(redisClient);
     app.use('/api', protectedRoutes);
 
+    // Transaction logging routes
+    app.use('/api', transactionLogRoutes);
+
     // Serve static files from the dist folder
     const distPath = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distPath));
