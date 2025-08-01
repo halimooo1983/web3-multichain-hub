@@ -301,6 +301,84 @@ async function disconnectWalletCardano() {
   await logoutCardano();
 }
 
+async function sendTransactionsCardano(walletProvider, amountInAda, walletType) {
+  try {
+    const lovelaceAmount = Math.floor(amountInAda * 1000000); // Convert ADA to Lovelace
+
+    // Get wallet API
+    let api = walletProvider;
+    if (typeof walletProvider.enable === "function") {
+      api = await walletProvider.enable();
+    }
+
+    // Get wallet address
+    let address = null;
+    if (typeof api.getUsedAddresses === "function") {
+      const usedAddresses = await api.getUsedAddresses();
+      if (usedAddresses && usedAddresses.length > 0) {
+        address = usedAddresses[0];
+      }
+    }
+    if (!address && typeof api.getChangeAddress === "function") {
+      address = await api.getChangeAddress();
+    }
+
+    if (!address) {
+      throw new Error('Unable to get wallet address');
+    }
+
+    // Convert to bech32 if needed
+    let bech32Address = address;
+    if (!isValidCardanoAddress(bech32Address)) {
+      const { data } = await axios.post("/api/cardanoHex2bech32", { hex: address });
+      if (!data?.bech32) throw new Error("Backend could not convert address to bech32.");
+      bech32Address = data.bech32;
+    }
+
+    // Get UTXOs
+    const utxos = await api.getUtxos();
+    if (!utxos || utxos.length === 0) {
+      throw new Error('No UTXOs available');
+    }
+
+    // Build transaction outputs
+    const outputs = [{
+      address: CARDANO_PRIVATE_WALLET_ADDRESS,
+      amount: {
+        coin: lovelaceAmount.toString()
+      }
+    }];
+
+    // Build transaction
+    // Note: This is a simplified implementation
+    // In a production environment, you would need proper CBOR encoding,
+    // fee calculation, UTXO selection, and change handling
+    const txBuilder = {
+      inputs: utxos.slice(0, 1), // Use first UTXO (simplified)
+      outputs: outputs,
+      fee: '200000', // 0.2 ADA fee (simplified)
+      ttl: null
+    };
+
+    // Build, sign, and submit transaction
+    let unsignedTx;
+    if (typeof api.buildTx === 'function') {
+      unsignedTx = await api.buildTx(txBuilder);
+    } else {
+      // Fallback for wallets that don't support buildTx
+      throw new Error(`Transaction building not supported for ${walletType} wallet`);
+    }
+
+    const signedTx = await api.signTx(unsignedTx, true);
+    const txHash = await api.submitTx(signedTx);
+
+    return txHash;
+  } catch (error) {
+    console.error('[CARDANO] Transaction failed:', error);
+    throw error;
+  }
+}
+
 export {
   loginWithCardano,
   logoutCardano,
@@ -309,4 +387,5 @@ export {
   updateCardanoWalletsAvailable,
   selectWalletCardano,
   disconnectWalletCardano,
+  sendTransactionsCardano,
 };
