@@ -277,30 +277,7 @@ export class UnifiedTransactionManager {
     }
   }
 
-  // Helper function for Cardano transaction building
-  async buildAndSubmitCardanoTransaction(api, toAddress, lovelace) {
-    // This is a simplified implementation
-    // In production, you'd use proper Cardano transaction building libraries
-    
-    try {
-      // Get protocol parameters
-      const protocolParams = await api.getProtocolParameters();
-      
-      // Build a simple transfer transaction
-      const txBuilder = {
-        outputs: [{
-          address: toAddress,
-          amount: lovelace.toString()
-        }]
-      };
 
-      // Submit transaction (simplified)
-      const txHash = await api.submitTx(txBuilder);
-      return txHash;
-    } catch (error) {
-      throw new Error(`Failed to build Cardano transaction: ${error.message}`);
-    }
-  }
 
   // Utility functions
   validateTransactionInputs(chainType, walletProvider, amount) {
