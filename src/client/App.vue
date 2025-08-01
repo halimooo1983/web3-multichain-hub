@@ -36,6 +36,7 @@ import { VApp, VMain } from "vuetify/components";
 const PageJackIn = computed(() => defineAsyncComponent(() => import(`./components/pages/PageJackIn.vue`)));
 const PageShop = computed(() => defineAsyncComponent(() => import(`./components/pages/PageShop.vue`)));
 const PageGamesDisplay = computed(() => defineAsyncComponent(() => import(`./components/pages/PageGamesDisplay.vue`)));
+const PageUnifiedTransactions = computed(() => defineAsyncComponent(() => import(`./components/pages/PageUnifiedTransactions.vue`)));
 const Header = computed(() => defineAsyncComponent(() => import(`./components/others/Header.vue`)));
 const Footer = computed(() => defineAsyncComponent(() => import(`./components/others/Footer.vue`)));
 
