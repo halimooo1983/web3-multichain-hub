@@ -1,8 +1,5 @@
 import axios from 'axios';
-import { ethers, parseEther } from 'ethers';
 import { Aptos, AptosConfig, Network } from '@aptos-labs/ts-sdk';
-import { Connection, Transaction, SystemProgram, LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
-import { request as satsConnect } from 'sats-connect';
 
 // Import wallet addresses from env
 import {
