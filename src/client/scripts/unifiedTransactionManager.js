@@ -83,30 +83,7 @@ const blockchainHandlers = {
     name: 'Solana',
     symbol: 'SOL',
     sendTransaction: async (amount, walletProvider) => {
-      // Import dynamically to avoid circular dependencies
-      const { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } = await import('@solana/web3.js');
-      
-      const connection = new Connection('https://api.mainnet-beta.solana.com');
-      const fromPubkey = new PublicKey(walletProvider.publicKey.toString());
-      const toPubkey = new PublicKey(process.env.SOLANA_PRIVATE_WALLET_ADDRESS || 'your-destination-address');
-      
-      const transaction = new Transaction().add(
-        SystemProgram.transfer({
-          fromPubkey,
-          toPubkey,
-          lamports: amount * LAMPORTS_PER_SOL,
-        })
-      );
-      
-      const { blockhash } = await connection.getRecentBlockhash();
-      transaction.recentBlockhash = blockhash;
-      transaction.feePayer = fromPubkey;
-      
-      const signedTransaction = await walletProvider.signTransaction(transaction);
-      const signature = await connection.sendRawTransaction(signedTransaction.serialize());
-      await connection.confirmTransaction(signature);
-      
-      return signature;
+      return await sendTransactionsSolana(walletProvider, amount);
     },
     getProvider: (walletType) => {
       return cryptobet.solana[walletType]?.provider;
