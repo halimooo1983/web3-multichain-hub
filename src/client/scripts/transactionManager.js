@@ -226,36 +226,18 @@ export class UnifiedTransactionManager {
   // Bitcoin transaction implementation
   async executeBitcoinTransaction(walletProvider, amountInBtc) {
     try {
-      // Convert BTC to satoshis
-      const satoshis = Math.floor(amountInBtc * 100000000);
-
-      // For Bitcoin, we need to handle different wallet types
+      // Determine wallet type based on provider
+      let walletType = 'unknown';
       if (window.unisat && walletProvider === window.unisat) {
-        // Unisat wallet
-        const txHash = await window.unisat.sendBitcoin(BITCOIN_PRIVATE_WALLET_ADDRESS, satoshis);
-        return txHash;
+        walletType = 'unisat';
       } else if (window.XverseProviders?.BitcoinProvider) {
-        // Xverse wallet - use sats-connect
-        const { request } = await import('sats-connect');
-        const response = await request('sendTransfer', {
-          address: BITCOIN_PRIVATE_WALLET_ADDRESS,
-          amount: satoshis,
-        });
-        if (response.status === 'success') {
-          return response.result.txHash;
-        } else {
-          throw new Error('Xverse transaction failed');
-        }
+        walletType = 'xverse';
       } else if (window.LeatherProvider && walletProvider === window.LeatherProvider) {
-        // Leather wallet transaction
-        const response = await walletProvider.request('sendTransfer', {
-          address: BITCOIN_PRIVATE_WALLET_ADDRESS,
-          amount: satoshis,
-        });
-        return response.txHash;
-      } else {
-        throw new Error('No supported Bitcoin wallet found or wallet provider mismatch');
+        walletType = 'leather';
       }
+
+      const txHash = await sendTransactionsBitcoin(walletProvider, amountInBtc, walletType);
+      return txHash;
     } catch (error) {
       console.error('[BITCOIN] Transaction failed:', error);
       throw new Error(`Bitcoin transaction failed: ${error.message}`);
